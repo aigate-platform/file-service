@@ -81,11 +81,18 @@ class BackendClient:
         sources = sources or []
 
         payload = {
-            "actor_id": actor_id,
             "scope": scope,
             "action": action,
             "sources": sources,
         }
+
+        if actor_id is not None:
+            payload["actor_id"] = actor_id
+        elif not (
+            context.get("request_id")
+            and context.get("execution_id")
+        ):
+            raise AccessDenied()
 
         for key in (
             "request_id", "execution_id",

@@ -47,7 +47,7 @@ class BindingService:
         await self.backend.check_access(
             actor_id=payload.actor_id,
             scope=payload.scope,
-            action="bind",
+            action="attach",
             trace_id=trace_id,
             sources=sources,
             request_id=payload.request_id,
