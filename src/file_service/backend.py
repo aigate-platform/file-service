@@ -96,7 +96,7 @@ class BackendClient:
 
         for key in (
             "request_id", "execution_id",
-            "incident_id", "owner_id"
+            "incident_id", "owner_id", "include_deleted"
         ):
             if key in context:
                 payload[key] = context[key]

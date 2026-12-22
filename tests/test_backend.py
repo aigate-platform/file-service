@@ -100,3 +100,63 @@ def test_settings():
         assert limits.max_attachments == 5
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("allowed", [True, False])
+@pytest.mark.parametrize("include_deleted", [True, False])
+def test_service_access(allowed, include_deleted):
+    import json
+
+    source = {
+        "kind": "file",
+        "source_id": "file-1",
+        "version": "v1",
+    }
+
+    async def scenario():
+        def handler(request):
+            payload = json.loads(request.content)
+
+            assert payload["actor_id"] == "staff-1"
+            assert payload["owner_id"] == "user-1"
+            assert payload["incident_id"] == "incident-1"
+            assert payload["include_deleted"] is include_deleted
+            assert payload["action"] == "read"
+            assert payload["scope"] == {"kind": "personal"}
+            assert payload["sources"] == [source]
+
+            return httpx.Response(
+                200,
+                json={
+                    "allowed": allowed,
+                    "sources": [
+                        {
+                            "source": source,
+                            "allowed": allowed,
+                        }
+                    ],
+                },
+            )
+
+        client = make_client(handler)
+
+        async def check():
+            return await client.check_access(
+                actor_id="staff-1",
+                scope={"kind": "personal"},
+                action="read",
+                trace_id="trace-1",
+                sources=[source],
+                owner_id="user-1",
+                incident_id="incident-1",
+                include_deleted=include_deleted,
+            )
+
+        if allowed:
+            result = await check()
+            assert result["allowed"] is True
+        else:
+            with pytest.raises(AccessDenied):
+                await check()
+
+    asyncio.run(scenario())
