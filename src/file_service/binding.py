@@ -9,13 +9,19 @@ class BindRequest(BaseModel):
 
     actor_id: str = Field(min_length=1)
     request_id: str = Field(min_length=1)
+    chat_id: str = Field(min_length=1)
     scope: dict
     file_ids: list[str] = Field(min_length=1)
 
 
 class BindingRepository(Protocol):
+    async def get_sources(
+        self, actor_id, chat_id, scope, file_ids
+    ):
+        ...
+
     async def bind_atomic(
-        self, actor_id, request_id, scope, file_ids
+        self, actor_id, request_id, chat_id, scope, file_ids, sources
     ):
         ...
 
@@ -39,10 +45,12 @@ class BindingService:
         if len(file_ids) > limits.max_attachments:
             raise AccessDenied()
 
-        sources = [
-            {"type": "file", "id": file_id}
-            for file_id in file_ids
-        ]
+        sources = await self.repository.get_sources(
+            actor_id=payload.actor_id,
+            chat_id=payload.chat_id,
+            scope=payload.scope,
+            file_ids=file_ids,
+        )
 
         await self.backend.check_access(
             actor_id=payload.actor_id,
@@ -56,11 +64,12 @@ class BindingService:
         await self.repository.bind_atomic(
             actor_id=payload.actor_id,
             request_id=payload.request_id,
+            chat_id=payload.chat_id,
             scope=payload.scope,
             file_ids=file_ids,
+            sources=sources,
         )
 
         return {
-            "request_id": payload.request_id,
             "file_ids": file_ids,
         }

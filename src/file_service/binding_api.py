@@ -7,6 +7,7 @@ from file_service.backend import (
     BackendUnavailable,
 )
 from file_service.binding import BindRequest
+from file_service.binding_repository import BindingConflict
 
 
 def create_binding_router(service, token):
@@ -44,6 +45,12 @@ def create_binding_router(service, token):
             raise HTTPException(
                 status_code=403,
                 detail="Access denied",
+            ) from None
+
+        except BindingConflict:
+            raise HTTPException(
+                status_code=409,
+                detail="Binding conflict",
             ) from None
 
         except BackendUnavailable:

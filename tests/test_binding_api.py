@@ -27,7 +27,6 @@ class FakeService:
             raise BackendUnavailable()
 
         return {
-            "request_id": payload.request_id,
             "file_ids": payload.file_ids,
         }
 
@@ -64,7 +63,8 @@ def test_binding_api(
             json={
                 "actor_id": "user-1",
                 "request_id": "request-1",
-                "scope": {"type": "personal"},
+                "chat_id": "chat-1",
+                "scope": {"kind": "personal"},
                 "file_ids": ["file-1"],
             },
         )

@@ -26,7 +26,7 @@ class FakeBackend:
             raise BackendUnavailable()
 
         if any(
-            source["id"] == "foreign-file"
+            source["source_id"] == "foreign-file"
             for source in kwargs["sources"]
         ):
             raise AccessDenied()
@@ -37,6 +37,19 @@ class FakeBackend:
 class FakeRepository:
     def __init__(self):
         self.bindings = []
+
+    async def get_sources(
+        self, actor_id, chat_id, scope, file_ids
+    ):
+        return [
+            {
+                "kind": "file",
+                "source_id": file_id,
+                "version": "v1",
+                "chat_id": chat_id,
+            }
+            for file_id in file_ids
+        ]
 
     async def bind_atomic(self, **kwargs):
         self.bindings.append(kwargs)
@@ -65,7 +78,8 @@ def test_binding(mode, file_ids, error):
         payload = BindRequest(
             actor_id="user-1",
             request_id="request-1",
-            scope={"type": "personal"},
+            chat_id="chat-1",
+            scope={"kind": "personal"},
             file_ids=file_ids,
         )
 
@@ -78,7 +92,7 @@ def test_binding(mode, file_ids, error):
         else:
             result = await service.bind(payload, "trace-1")
 
-            assert result["file_ids"] == file_ids
+            assert result == {"file_ids": file_ids}
             assert len(repository.bindings) == 1
             assert repository.bindings[0]["file_ids"] == file_ids
 
